@@ -1,49 +1,44 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
-# 스케일링 법칙 (Scaling Laws)
+# Scaling Laws
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**스케일링 법칙**은 LLM의 성능(Loss)이 모델 크기(N), 데이터셋 크기(D), 연산량(C)과 **멱법칙(Power Law)** 관계를 가지며 예측 가능함을 나타내는 법칙입니다.
+**Scaling Laws** describe the predictable relationship between an LLM's performance (Loss) and its key resources: Model Size ($N$), Dataset Size ($D$), and Compute ($C$). They follow a **Power Law**.
 
-### 역사 (History)
+### History
 
-- **Kaplan et al. (OpenAI, 2020)**: "모델을 키우는 게 짱이다." (GPT-3 탄생의 근거).
-- **Chinchilla (DeepMind, 2022)**: "아니다, 데이터도 같이 키워야 한다." (오늘날 LLM 학습의 표준).
+- **Kaplan et al. (OpenAI, 2020)**: "Model size is king." (Led to GPT-3).
+- **Chinchilla (DeepMind, 2022)**: "Data matters just as much." (Led to modern efficient models like LLaMA).
 
 ---
 
-## 2. 작동 원리 (Operating Principle)
+## 2. Operating Principle
 
 ### A. Kaplan's Power Law
 
-OpenAI 연구진은 테스트 손실(Loss) $L$이 컴퓨팅 자원 $C$, 데이터 크기 $D$, 파라미터 수 $N$에 대해 다음과 같이 감소함을 발견했습니다.
-
+Tests showed loss decreases linearly as resources increase exponentially:
 $$ L(N) \approx (N_c / N)^\alpha $$
 $$ L(D) \approx (D_c / D)^\beta $$
-$$ L(C) \approx (C_c / C)^\gamma $$
 
-- $N_c, D_c, C_c$는 상수.
-- $\alpha, \beta, \gamma$는 스케일링 계수. (일반적으로 $\alpha \approx 0.076, \beta \approx 0.095$)
-- **의미**: 모델 크기를 10배 키우면 Loss가 선형적으로 줄어드는 게 아니라, 지수적으로 감소한다.
+- **Implication**: To halve the error, you need $\approx$10x more parameters.
 
-### B. Chinchilla Optimality (Compute-Optimal Frontier)
+### B. Chinchilla Optimality
 
-DeepMind는 "주어진 예산(FLOPs) 내에서 최적의 모델 크기와 데이터 양은 무엇인가?"를 연구했습니다.
+DeepMind asked: "For a fixed compute budget ($C$), what is the optimal $N$ and $D$?"
 
-$$ N*{opt} \propto C^a, \quad D*{opt} \propto C^b $$
-$$ \text{where } a \approx 0.5, b \approx 0.5 $$
+$$ N*{opt} \propto C^{0.5}, \quad D*{opt} \propto C^{0.5} $$
 
-- **결론**: 컴퓨팅 예산이 10배 늘어나면, **모델 크기도 $\approx$3.16배, 데이터 양도 $\approx$3.16배** 늘려야 최적이다.
-- **황금 비율**: **파라미터 1개당 토큰 20개** ($D \approx 20N$).
-  - 기존 GPT-3(175B)는 300B 토큰만 학습했으므로 "덜 훈련된(Undertrained)" 상태였다.
-  - LLaMA(65B)는 1.4T 토큰을 학습하여, 훨씬 작지만 더 강력한 성능을 냈다.
+- **The Golden Ratio**: **20 Tokens per Parameter**.
+  - If you have a 10B model, you should train on at least 200B tokens.
+  - GPT-3 (175B) was trained on 300B tokens $\to$ **Undertrained** (Should have been ~3.5T).
+  - LLaMA (65B) was trained on 1.4T tokens $\to$ **Optimal**.
 
 ---
 
-## 3. 시각적 다이어그램
+## 3. Visual Diagram
 
 ```mermaid
 graph TD
