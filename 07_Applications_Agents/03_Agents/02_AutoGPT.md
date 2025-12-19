@@ -1,27 +1,47 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # AutoGPT (Autonomous Agent)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**AutoGPT**는 "목표(Goal)"만 설정해주면, LLM이 스스로 "할 일 목록(Task List)"을 만들고, 우선순위를 정해 실행하며, 그 결과를 바탕으로 새로운 할 일을 만드는 **완전 자율형 에이전트** 실험 프로젝트입니다.
+**AutoGPT** is an experimental open-source project that attempts to make GPT-4 fully autonomous. Given a high-level **Goal**, it recursively generates its own **Tasks**, executes them, and critiques its own performance until the goal is met.
+
+### Key Difference
+
+- **ChatGPT**: User Prompts $\to$ Answer. (Passive).
+- **AutoGPT**: User Goal $\to$ Loop (Plan $\to$ Act $\to$ Critique) $\to$ Result. (Active).
 
 ---
 
-## 2. 핵심 루프 (The Loop)
+## 2. The Core Loop
 
-1.  **Goal**: "다가오는 크리스마스에 가장 인기 있을 장난감 5개를 찾아서 보고서를 써줘."
-2.  **Think**: "먼저 구글 트렌드를 검색해야겠어."
-3.  **Plan**:
-    - [ ] 구글 검색: '2025 크리스마스 장난감 트렌드'
-    - [ ] 상위 3개 결과 요약
-    - [ ] 문서는 'report.txt'에 저장
-4.  **Act**: 브라우징 툴 실행.
-5.  **Criticize**: "검색 결과가 너무 광범위해. '남아/여아'로 나눠서 다시 검색하자." (자기 성찰)
-6.  **Loop**: 목표가 달성될 때까지 반복.
+1.  **Think**: What is my current state? What is the ultimate goal?
+2.  **Plan**: Break down the goal into a todo-list.
+3.  **Critique**: Check if the plan is feasible. _"I shouldn't just Google blindly, I should be specific."_
+4.  **Act**: Use tools (File System, Web Browser, Code Execution).
+5.  **Memory**: Store findings in a Vector DB (e.g., Pinecone) to recall later (Long-term Memory).
 
-### 시사점
+# 3. Limitations (Why isn't it reliable yet?)
 
-LLM이 단순히 챗봇이 아니라, **운영체제(OS)의 커널**처럼 컴퓨터의 자원(파일, 인터넷, 터미널)을 제어하는 주체가 될 수 있음을 보여주었습니다.
+- **Looping**: Often gets stuck in infinite loops trying to perfect a task.
+- **Cost**: Burns through API credits rapidly.
+- **Fragility**: One bad search result can derail the entire chain of thought.
+
+```mermaid
+graph TD
+    Goal[User Goal] --> TaskQueue
+    TaskQueue -- "Pop Task" --> AgentCore
+
+    subgraph "Execution Cycle"
+    AgentCore --> Think[Think & Plan]
+    Think --> Critique[Self-Reflection]
+    Critique --> Act[Execute Tool]
+    Act --> Result[Observation]
+    Result --> Memory[Vector DB]
+    end
+
+    Memory -- "Context" --> AgentCore
+    Result -- "New Tasks" --> TaskQueue
+```
