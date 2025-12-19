@@ -1,71 +1,71 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
-# 토큰화 (Tokenization: BPE & Subword)
+# Tokenization (BPE & Subword)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**토큰화(Tokenization)**는 텍스트를 모델이 처리할 수 있는 기본 단위(Token)로 쪼개는 과정입니다. 현대 LLM은 단어(Word)나 문자(Char) 단위가 아닌, **서브워드(Subword)** 단위를 사용합니다.
+**Tokenization** is the process of breaking text into smaller units (Tokens) for the model. Modern LLMs use **Subword Tokenization**, which balances the efficiency of word-level and the flexibility of character-level methods.
 
-### 주요 특징 (Key Characteristics)
+### Key Characteristics
 
-- **OOV 문제 해결**: 모르는 단어(Out-Of-Vocabulary)가 나와도, 아는 부분(Subword)의 조합으로 처리할 수 있습니다. (예: `athleisure` $\to$ `ath` + `leisure`)
-- **효율성**: 문자 단위보다 시퀀스 길이가 짧고, 단어 단위보다 어휘 집합(Vocab Size)이 작습니다.
+- **OOV Resolution**: Handles "Unknown" words by breaking them into known subwords (e.g., `athleisure` $\to$ `ath` + `leisure`).
+- **Compression**: Representing frequent words as single tokens and rare words as multiple tokens optimally compresses text.
 
 ---
 
-## 2. 주요 알고리즘 (Algorithms)
+## 2. Algorithms (BPE)
 
 ### A. BPE (Byte Pair Encoding)
 
-- **GPT-2, GPT-3, LLaMA**에서 사용.
-- **원리**: 데이터에서 가장 빈번하게 등장하는 '문자 쌍(Char Pair)'을 반복적으로 병합하여 토큰 사전을 만듭니다.
-- **예시**:
-  1. 초기: `l`, `o`, `w`, `e`, `r`
-  2. 빈도 조사: `e`와 `r`이 같이 많이 나오네? -> 병합 `er`
-  3. 사전 추가: `er`
-  4. 반복... -> `low`, `lower` 등이 사전에 등록됨.
+Used by **GPT-2, GPT-3, LLaMA**. It iteratively merges the most frequent adjacent pair of characters.
 
-### B. WordPiece
+**Step-by-Step Merge Algorithm**:
 
-- **BERT**에서 사용.
-- 빈도수 대신, 병합했을 때 '언어 모델의 우도(Likelihood)'를 가장 높이는 쌍을 선택합니다.
+1.  **Initialize**: Split all words into characters. Add end-of-word symbol `</w>`.
+    - Corpus: `hug</w>` (10), `pug</w>` (5), `pun</w>` (12), `bun</w>` (4)
+    - Vocab: `h, u, g, p, n, b, </w>`
+2.  **Count Pairs**:
+    - `u, g`: 10 + 5 = 15
+    - `u, n`: 12 + 4 = 16 (Most frequent!)
+    - `h, u`: 10 ...
+3.  **Merge**: Merge `(u, n)` $\to$ `un`.
+    - Vocab update: `un` added.
+    - Corpus update: `h, u, g` $\to$ `p, un</w>`, `b, un</w>`.
+4.  **Repeat**: Continue until vocab size reaches limit (e.g., 32k, 50k).
 
-### C. SentencePiece
+### B. Byte-Level BPE (BBPE)
 
-- Google이 개발. 공백(Space)도 하나의 문자로 취급하여, 띄어쓰기가 없는 언어나 다양한 언어에 범용적으로 적용 가능합니다.
+GPT-2 introduced this to handle **any Unicode character**.
+
+- Instead of running BPE on Unicode characters (which is huge, >100k), it runs on **Bytes** (UTF-8 binary, size 256).
+- Ensures meaningful tokens can be constructed for any language or emoji without `<UNK>` tokens.
 
 ---
 
-## 3. 흐름 예시 (Flow Example)
+## 3. Comparison
 
-### 입력
+| Algorithm         | Base Unit   | Merge Criteria   | Used In                        |
+| :---------------- | :---------- | :--------------- | :----------------------------- |
+| **BPE**           | Characters  | Frequency        | GPT-2/3, LLaMA, RoBERTa        |
+| **WordPiece**     | Characters  | Likelihood       | BERT, DistilBERT               |
+| **SentencePiece** | Bytes/Chars | Log-Likelihood   | T5, ALBERT (Language Agnostic) |
+| **Unigram**       | Subwords    | Probability Drop | SentencePiece Default          |
 
-단어: `"unhappiness"`
-
-### 처리 과정 (BPE)
-
-사전에 `un`, `happy`, `ness`, `i` 가 있다고 가정.
-
-1.  전체 단어 검색? $\to$ 사전 없음.
-2.  쪼개기 시도.
-    - `un` (있음)
-    - `happipur` (??) $\to$ `happ` + `i` + `ness`
-3.  **최종 토큰열**: `["un", "happi", "ness"]`
-
-### 시각적 다이어그램
+### Visual Diagram
 
 ```mermaid
 graph TD
-    Raw["Raw Text: 'I am learning'"] --> Normalization[Normalization (Lower case, etc)]
-    Normalization --> PreToken[Pre-tokenization (Split by space)]
-    PreToken -- "['I', 'am', 'learning']" --> Model
+    Raw["Raw Text: 'The hug'"] --> Bytes[Byte Sequence]
+    Bytes -- "GPT-2 Approach" --> Initial["Initial: [T, h, e,  , h, u, g]"]
 
-    subgraph "BPE Merge Model"
-    Model[Iterative Merging]
-    Model --> Merged["['I', 'am', 'learn', 'ing']"]
+    subgraph "Merge Loop"
+    Initial --> PairCount[Count Pairs]
+    PairCount --> MaxPair[Select ('u', 'g')]
+    MaxPair --> Merge[Merge -> 'ug']
+    Merge --> Update[Vocab Update]
     end
 
-    Merged --> IDs["Token IDs: [8, 105, 4521, 23]"]
+    Update --> Final["Tokens: ['The', ' ', 'h', 'ug']"]
 ```
