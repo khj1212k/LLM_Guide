@@ -1,50 +1,52 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # LLaMA Family (Meta)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**LLaMA (Large Language Model Meta AI)**는 Meta가 공개한 오픈형 언어 모델입니다. "가장 크지 않아도, 가장 잘 학습된(Best-trained) 모델"을 지향하며 오픈소스 모델의 표준이 되었습니다.
+**LLaMA (Large Language Model Meta AI)** is a family of open-weight models released by Meta. It set the standard for open-source LLMs, proving that smaller, well-trained models can outperform larger ones (Chinchilla Optimality).
 
-### 역사 (History)
+### History
 
-- **LLaMA 1**: Chinchilla 법칙을 증명. 비상업적.
-- **LLaMA 2**: 상업적 이용 허용. RLHF Chat 모델 공개.
-- **LLaMA 3**: 15T 토큰 학습. 8B 모델이 GPT-3.5를 능가.
+- **LLaMA 1 (Feb 2023)**: Proved 13B models could beat GPT-3 (175B) on some metrics. Non-commercial.
+- **LLaMA 2 (July 2023)**: Allowed commercial use. RLHF-aligned Chat versions released.
+- **LLaMA 3 (April 2024)**: Trained on 15T tokens. 8B model outperforms GPT-3.5.
 
 ---
 
-## 2. 핵심 아키텍처 (Architecture Details)
+## 2. Architecture Details
 
-LLaMA는 기존 트랜스포머에서 **안정성**과 **성능**을 높이기 위해 세 가지 주요 변화를 주었습니다.
+LLaMA modifies the standard Transformer for stability and performance.
 
 ### A. Pre-normalization (RMSNorm)
 
-입력을 정규화할 때 평균을 빼지 않고 제곱평균제곱근(RMS)만으로 정규화합니다. 연산 속도가 빠르고 학습이 안정적입니다.
-$$ \bar{a}\_i = \frac{a_i}{\text{RMS}(a)} g_i, \quad \text{where } \text{RMS}(a) = \sqrt{\frac{1}{n} \sum a_i^2} $$
-(LayerNorm보다 연산량이 적음)
+Normalizes inputs using Root Mean Square (RMS) instead of Mean+Variance.
+$$ \bar{a}\_i = \frac{a_i}{\text{RMS}(a)} g_i, \quad \text{RMS}(a) = \sqrt{\frac{1}{n} \sum a_i^2} $$
+
+- **Benefit**: Simpler calculation and better training stability.
 
 ### B. SwiGLU Activation
 
-ReLU 대신 Swish와 GLU를 결합한 함수를 FFN(Feed Forward Network)에 사용합니다.
+Replaces ReLU with Swish-Gated Linear Unit.
 $$ \text{SwiGLU}(x, W, V, b, c) = \text{Swish}\_\beta(xW + b) \otimes (xV + c) $$
-(성능이 더 좋음이 실험적으로 증명됨)
+
+- **Benefit**: Empirically yields better performance.
 
 ### C. RoPE (Rotary Positional Embeddings)
 
-절대 위치 임베딩 대신, Query와 Key 벡터를 회전시켜 상대적 위치 정보를 주입합니다. 긴 문맥 처리에 유리합니다.
+Injects relative position by rotating Query/Key vectors.
 
 ---
 
-## 3. 모델 스펙 비교
+## 3. Model Comparison
 
-| 모델        | 파라미터 | 학습 데이터    | Context | 특징                                    |
-| :---------- | :------- | :------------- | :------ | :-------------------------------------- |
-| **LLaMA 1** | 7B-65B   | 1.4T Tokens    | 2k      | 오픈 소스 LLM의 시조새                  |
-| **LLaMA 2** | 7B-70B   | 2.0T Tokens    | 4k      | GQA(Grouped Query Attention) 도입 (70B) |
-| **LLaMA 3** | 8B, 70B  | **15T Tokens** | 8k      | 128k 토크나이저 (효율성 $\uparrow$)     |
+| Model       | Params  | Data           | Context | Feature                               |
+| :---------- | :------ | :------------- | :------ | :------------------------------------ |
+| **LLaMA 1** | 7B-65B  | 1.4T Tokens    | 2k      | The beginning of Open LLM era.        |
+| **LLaMA 2** | 7B-70B  | 2.0T Tokens    | 4k      | GQA (Grouped Query Attention) on 70B. |
+| **LLaMA 3** | 8B, 70B | **15T Tokens** | 8k      | 128k Vocab (More efficient encoding). |
 
 ```mermaid
 graph TD

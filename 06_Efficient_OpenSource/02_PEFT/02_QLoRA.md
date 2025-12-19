@@ -1,32 +1,65 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # QLoRA (Quantized LoRA)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**QLoRA**는 LoRA에 **양자화(Quantization)** 기술을 더해 메모리 효율을 극대화한 방법입니다. "소비자용 GPU(단일 24GB 카드)에서 65B 모델을 파인 튜닝"할 수 있게 만든 혁신적인 기법입니다.
+**QLoRA** combines 4-bit quantization with LoRA to enable fine-tuning of massive models (e.g., 65B) on a single consumer GPU (e.g., 24GB/48GB VRAM), without performance degradation.
 
-### 역사 (History)
+### History
 
-- **논문**: "QLoRA: Efficient Finetuning of Quantized LLMs" (Dettmers et al., 2023).
-- **배경**: LoRA가 연산량은 줄여줬지만, 베이스 모델(16-bit) 자체를 GPU에 올리는 메모리 부담은 여전했습니다.
-
-### 주요 특징 (Key Characteristics)
-
-- **4-bit NormalFloat (NF4)**: 정보 손실을 최소화하면서 가중치를 4비트로 압축하는 새로운 데이터 타입을 제안했습니다.
-- **이중 양자화 (Double Quantization)**: 양자화 상수를 한 번 더 양자화하여 메모리를 쥐어짜 냅니다.
-- **Paged Optimizer**: GPU 메모리가 부족할 때 CPU RAM을 빌려 쓰는 기술(Page Out)을 사용하여 OOM(Out of Memory)을 방지합니다.
+- **Paper**: "QLoRA: Efficient Finetuning of Quantized LLMs" (Tim Dettmers et al., 2023).
 
 ---
 
-## 2. 성능 비교
+## 2. Key Innovations
 
-| 방법                 | 베이스 모델 정밀도 | 메모리 요구량 (65B 기준) | 성능 손실       |
-| :------------------- | :----------------- | :----------------------- | :-------------- |
-| **Full Fine-tuning** | 16-bit (FP16)      | > 780 GB                 | 없음 (기준)     |
-| **LoRA**             | 16-bit (FP16)      | > 120 GB                 | 거의 없음       |
-| **QLoRA**            | **4-bit (Int4)**   | **< 48 GB**              | **무시할 수준** |
+### A. 4-bit NormalFloat (NF4)
 
-즉, QLoRA를 사용하면 수천만 원짜리 서버 장비 없이도 집에서 거대 모델을 튜닝할 수 있습니다.
+Standard 4-bit Float/Int quantization assumes uniform distribution. Neural network weights, however, usually follow a **Normal Distribution**.
+
+- **NF4**: Is an information-theoretically optimal data type that maps the quantiles of a normal distribution to 4-bit bins.
+- It captures the "bell curve" shape of weights better than standard linear quantization.
+
+### B. Double Quantization
+
+Quantization requires storing constants (scale factors) to de-quantize later.
+
+- In block-wise quantization, these constants themselves take up memory (e.g., 32-bit floats).
+- **Double Quant**: We quantize the quantization constants themselves (from 32-bit to 8-bit).
+- Saves ~0.37 bits per parameter (Small, but adds up for 65B parameters).
+
+### C. Paged Optimizers
+
+Uses NVIDIA Unified Memory feature.
+
+- If the GPU runs out of memory (OOM) due to optimizer spikes, it automatically "pages out" optimizer states to the **CPU RAM**.
+- Allows training even when the GPU memory is strictly tight.
+
+---
+
+## 3. Comparison
+
+| Method              | Base Model Precision | VRAM Req (65B) | Performance        |
+| :------------------ | :------------------- | :------------- | :----------------- |
+| **Full Finetuning** | 16-bit (FP16)        | > 780 GB       | Baseline           |
+| **LoRA**            | 16-bit (FP16)        | > 120 GB       | Match Baseline     |
+| **QLoRA**           | **4-bit (NF4)**      | **< 48 GB**    | **Match Baseline** |
+
+```mermaid
+graph TD
+    subgraph "QLoRA Pipeline"
+    FP16[FP16 Weights] -- "Quantize" --> NF4[NF4 Base Weights (Frozen)]
+
+    NF4 --> MatMul
+    Input --> MatMul
+
+    MatMul -- "Dequantize on-the-fly" --> Compute[FP16 Computation]
+
+    Input --> LoRA[LoRA Adapter (FP16, Trainable)]
+    LoRA --> Add((+))
+    Compute --> Add
+    end
+```
