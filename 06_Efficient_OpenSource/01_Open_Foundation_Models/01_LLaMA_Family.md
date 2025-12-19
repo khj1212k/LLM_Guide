@@ -6,31 +6,34 @@
 
 ### 정의 (Definition)
 
-**LLaMA (Large Language Model Meta AI)**는 Meta(페이스북)가 발표한 오픈 웨이트(Open-Weight) 모델입니다. 작지만 강력하게 학습(Chinchilla-optimal training)시켜, 일반 GPU에서도 돌릴 수 있는 "연구자와 개발자 친화적인" 모델을 목표로 합니다.
+**LLaMA (Large Language Model Meta AI)**는 Meta(구 Facebook)가 공개한 오픈형 언어 모델 시리즈입니다. "가장 크지 않아도(Not the largest), 가장 잘 학습된(Best-trained) 모델"을 지향하며 오픈소스 생태계 폭발의 기폭제가 되었습니다.
 
 ### 역사 (History)
 
-- **LLaMA 1 (2023.02)**: 7B, 13B, 30B, 65B 모델 공개. GPT-3 (175B)보다 훨씬 작은 65B 모델이 유사한 성능을 보여 센세이션을 일으킴.
-- **LLaMA 2 (2023.07)**: 라이센스 완화. 상업적 이용 가능. 최대 70B 모델 및 Chat(Instruction-tuned) 버전 함께 공개.
-- **LLaMA 3 (2024)**: 8B, 70B, 405B 모델. 토크나이저 및 아키텍처 개선. 최상위 오픈소스 성능.
+- **LLaMA 1 (2023.2)**: 7B~65B 크기. GPT-3(175B)보다 훨씬 작지만 더 많은 데이터(1T~1.4T 토큰)로 학습하여 성능을 능가함을 증명(Chinchilla Optimal). 단, 비상업적 라이선스.
+- **LLaMA 2 (2023.7)**: 상업적 이용 가능(오픈 라이선스). 2T 토큰 학습. RLHF 적용된 Chat 모델 공개.
+- **LLaMA 3 (2024.4)**: 8B, 70B 모델. 15T(15조) 토큰이라는 압도적인 데이터로 학습. 동급 최강 성능(SOTA).
 
 ### 주요 특징 (Key Characteristics)
 
-- **효율적 학습**: 1.4T 토큰 이상의 공개 데이터로만 학습 (The Pile, Common Crawl 등).
-- **커뮤니티 생태계**: Alpaca, Vicuna, WizardLM 등 무수히 많은 커뮤니티 파생 모델(Fine-tunes)의 기반이 되었습니다.
+- **공개된 가중치 (Open Weights)**: 모델의 파라미터를 연구자들에게 공개하여, Alpaca, Vicuna 등 수많은 파생 모델의 기반(Base Model)이 되었습니다.
+- **효율적인 구조**: RoPE(Rotary Positional Embeddings), SwiGLU, RMSNorm 등 최신 트랜스포머 기술을 모두 적용.
 
 ---
 
-## 2. 시각적 다이어그램
+## 2. 모델 스펙 비교
 
-```mermaid
-graph TD
-    LLaMA1[LLaMA 1 (2023.02)] --> Community[Community Fine-tunes]
-    Community --> Alpaca & Vicuna & Others[Alpaca, Vicuna, ...]
+| 모델        | 파라미터          | 학습 데이터 토큰 | 컨텍스트 길이  | 특징                             |
+| :---------- | :---------------- | :--------------- | :------------- | :------------------------------- |
+| **LLaMA 1** | 7B, 13B, 33B, 65B | 1.0T ~ 1.4T      | 2k             | 오픈 LLM의 시작.                 |
+| **LLaMA 2** | 7B, 13B, 70B      | 2.0T             | 4k             | 상업적 이용 가능. RLHF 적용.     |
+| **LLaMA 3** | 8B, 70B, 400B+    | 15.0T            | 8k (확장 가능) | 압도적인 데이터 양. 매우 똑똑함. |
 
-    LLaMA1 --> LLaMA2[LLaMA 2 (2023.07)]
-    LLaMA2 -- Commercial License --> LLaMA2Chat[LLaMA 2 Chat]
+---
 
-    LLaMA2 --> LLaMA3[LLaMA 3 (2024)]
-    LLaMA3 --> LLaMA3_405B[405B (SOTA Open)]
-```
+## 3. 파생 모델 (Derivatives)
+
+LLaMA가 공개되자마자 이를 튜닝한 수많은 모델이 쏟아져 나왔습니다.
+
+- **Alpaca (Stanford)**: LLaMA 7B + 52k GPT-4 생성 데이터 $\to$ 적은 비용으로 ChatGPT급 성능 모사.
+- **Vicuna**: ShareGPT의 대화 데이터로 튜닝.
