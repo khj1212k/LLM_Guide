@@ -6,48 +6,69 @@
 
 ### 정의 (Definition)
 
-**BERT**는 구글이 2018년에 발표한 모델로, Transformer의 **인코더(Encoder)** 부분만을 쌓아 올려 만든 모델입니다. 텍스트의 **양방향(Bidirectional)** 문맥을 동시에 이해하는 데 특화되어 있습니다.
+**BERT**는 구글이 2018년에 발표한 모델로, Transformer의 **인코더(Encoder)** 부분만을 사용하여 텍스트의 **양방향(Bidirectional)** 문맥을 깊이 있게 이해하는 모델입니다.
 
 ### 역사 (History)
 
 - **논문**: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding" (Devlin et al., 2018).
-- **영향**: NLP의 "ImageNet Moment"라고 불리며, 사전 학습(Pre-training) 후 미세 조정(Fine-tuning)하는 패러다임을 정착시켰습니다.
-
-### 주요 특징 (Key Characteristics)
-
-- **양방향성**: GPT(왼쪽->오른쪽)와 달리, 문장 전체를 한 번에 보고 앞뒤 문맥을 모두 고려합니다.
-- **범용성**: 문장 분류, 개체명 인식(NER), 질의응답(QA) 등 다양한 NLU(이해) 태스크에서 SOTA를 달성했습니다.
+- **영향**: 사전 학습(Pre-training) 후 미세 조정(Fine-tuning)이라는 NLP의 표준 패러다임을 정립했습니다.
 
 ---
 
-## 2. 학습 방법 (Operating Principle)
+## 2. 작동 원리 (Operating Principle)
 
-### A. MLM (Masked Language Modeling)
+### A. 입력 표현 (Input Representation)
 
-문장의 단어 중 15%를 랜덤하게 가리고(Mask), 주변 단어들을 보고 원래 단어를 맞추는 훈련입니다.
+BERT는 세 가지 임베딩을 합쳐서 입력을 만듭니다.
+$$ Input = TokenEmb + SegmentEmb + PosEmb $$
 
-- 입력: `The man went to [MASK] store.`
-- 정답: `the`
+1.  **Token Embeddings**: 단어(WordPiece) 자체의 벡터.
+2.  **Segment Embeddings**: 두 문장(Pair)이 들어왔을 때, 앞 문장(A)인지 뒷 문장(B)인지 구분하는 벡터.
+3.  **Position Embeddings**: 단어의 위치 정보 학습 (Learnable).
 
-### B. NSP (Next Sentence Prediction)
+### B. Pre-training Objectives
 
-두 문장이 이어지는 문장인지 아닌지를 맞추는 훈련입니다.
+#### 1. MLM (Masked Language Modeling)
 
-- 입력: `[CLS] The man went to store. [SEP] He bought a milk.`
-- 정답: `IsNext`
+문맥을 양방향으로 보면서 빈카을 채웁니다. (Cloze Task).
+
+- 전체 단어의 15%를 선택.
+- 선택된 단어 중:
+  - 80%: `[MASK]`로 치환.
+  - 10%: 랜덤 단어로 치환 (노이즈 주입).
+  - 10%: 원래 단어 유지 (실제 데이터 분포 학습).
+
+#### 2. NSP (Next Sentence Prediction)
+
+문장 간의 관계를 파악합니다.
+
+- `[CLS] 문장 A [SEP] 문장 B` 형태로 입력.
+- `[CLS]` 토큰의 출력 벡터로 `IsNext` / `NotNext` 이진 분류 수행.
 
 ---
 
-## 3. 구조 아키텍처 (Architecture)
+## 3. Fine-tuning 전략
+
+사전 학습된 BERT 위에 얇은 레이어(Head) 하나만 얹어서 다양한 태스크를 풉니다.
+
+| 태스크          | 입력                    | 출력                                     |
+| :-------------- | :---------------------- | :--------------------------------------- |
+| **감성 분석**   | `[CLS] 리뷰`            | `[CLS]` 벡터 $\to$ 긍정/부정 분류        |
+| **질의 응답**   | `[CLS] 질문 [SEP] 지문` | 지문 내에서 정답의 `Start/End` 위치 예측 |
+| **개체명 인식** | `[CLS] 문장`            | 각 토큰 벡터 $\to$ 인물/장소/시간 태깅   |
+
+### 시각적 다이어그램
 
 ```mermaid
 graph TD
-    Input[Input Tokens] --> Embed[Embeddings + Position + Segment]
-    Embed --> Enc1[Transformer Encoder Layer 1]
-    Enc1 --> Enc2[Transformer Encoder Layer 2]
-    Enc2 --> Enc3[... Layer 12/24 ...]
-    Enc3 --> Output[Hidden States]
+    subgraph Input_Processing
+    Raw["Sentence A + Sentence B"] --> Tokens["[CLS] Tok1 .. [SEP] Tok2 .. [SEP]"]
+    Tokens --> Sum["Sum(Token, Segment, Pos)"]
+    end
 
-    Output -- CLS Token --> Class[Classifier (NSP / Sentiment)]
-    Output -- Mask Token --> Mask[MLM Head (Predict Word)]
+    Sum --> Encoder["Transformer Encoder (12/24 Layers)"]
+    Encoder --> H["Hidden States (Last Layer)"]
+
+    H -- "[CLS] Vector" --> NSP_Head["NSP Classifier"]
+    H -- "[MASK] Vector" --> MLM_Head["Masked Word Prediction"]
 ```

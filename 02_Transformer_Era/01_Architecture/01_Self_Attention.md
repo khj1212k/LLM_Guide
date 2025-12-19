@@ -23,55 +23,68 @@
 
 ## 2. 작동 원리 (Operating Principle)
 
-### 수식: Scaled Dot-Product Attention
+### A. Scaled Dot-Product Attention (단일 헤드)
+
+어텐션은 **Query(질의), Key(키), Value(값)** 세 가지 벡터를 사용하여 계산됩니다.
 
 $$ Attention(Q, K, V) = \text{softmax} \left( \frac{QK^T}{\sqrt{d_k}} \right) V $$
 
-1.  **MatMul (QK^T)**: 모든 쿼리와 키의 내적을 구합니다. (유사도 측정).
-2.  **Scale ($\sqrt{d_k}$)**: 차원이 커지면 내적 값이 너무 커져 기울기가 소실되는 것을 방지하기 위해 나누어 줍니다.
-3.  **Softmax**: 점수를 확률(0~1, 합 1)로 변환합니다. 이게 '어텐션 가중치'입니다.
-4.  **MatMul (x V)**: 가중치에 따라 Value들의 가중 평균을 구합니다.
+1.  **유사도 계산 ($QK^T$)**: Query와 Key의 내적을 통해 두 단어 간의 연관성을 구합니다.
+    - 차원: $(L, d_k) \times (d_k, L) \rightarrow (L, L)$ (L: 문장 길이)
+2.  **스케일링 ($\sqrt{d_k}$)**: $d_k$가 커질수록 내적 값이 커져 Softmax의 기울기가 소실(Vanishing Gradient)되는 것을 막기 위해 나누어줍니다.
+3.  **Softmax**: 유사도 점수를 확률 분포(합이 1)로 변환하여 **Attention Weights**를 얻습니다.
+4.  **정보 결합 ($AV$)**: 가중치에 따라 Value 벡터들을 가중 합(Weighted Sum)합니다.
+
+### B. Multi-Head Attention (멀티 헤드)
+
+"한 문장을 여러 관점에서 동시에 본다"는 개념입니다. 예를 들어, 헤드 1은 '주어-동사' 관계를, 헤드 2는 '형용사-명사' 관계를 봅니다.
+
+$$ MultiHead(Q, K, V) = Concat(head_1, ..., head_h)W^O $$
+$$ \text{where } head_i = Attention(QW_i^Q, KW_i^K, VW_i^V) $$
+
+- 입력을 $h$개의 헤드로 쪼개서(Split) 각각 어텐션을 수행하고, 다시 이어 붙입니다(Concat).
+- 마지막에 $W^O$ 행렬을 곱해 원래 차원($d_{model}$)으로 복원합니다.
 
 ---
 
 ## 3. 흐름 예시 (Flow Example)
 
-### 시나리오: 문맥 파악
+### 시나리오: "The animal didn't cross the street because **it** was too tired."
 
-문장: "**The animal** didn't cross the **street** because **it** was too tired."
+**목표**: 대명사 **"it"**이 무엇을 가리키는지 파악하기.
 
-### 목표
+1.  **입력 임베딩**: "it" $\rightarrow [1.2, -0.5, ...]$ ($d_{model}=512$)
+2.  **Q, K, V 생성**: 가중치 행렬 $W^Q, W^K, W^V$를 곱해 벡터 생성.
+3.  **Score 계산**:
+    - $q_{it} \cdot k_{animal} = 10.5$ (높음)
+    - $q_{it} \cdot k_{street} = 0.1$ (낮음)
+4.  **Softmax**: $\text{Prob}(animal) = 0.85$, $\text{Prob}(street) = 0.05$.
+5.  **Weighted Sum**: $0.85 \times v_{animal} + 0.05 \times v_{street} + ...$
+6.  **결과**: "it"의 벡터는 "animal"의 의미(정보)를 강력하게 함유하게 됨.
 
-Word **"it"**이 가리키는 것이 "animal"인지 "street"인지 알아내기.
-
-### 처리 과정
-
-1.  **Query 생성**: "it"에 대한 Query 벡터 $q_{it}$.
-2.  **Key 비교**:
-    - $q_{it} \cdot k_{animal}$ (높음: 동물은 피곤할 수 있음)
-    - $q_{it} \cdot k_{street}$ (낮음: 길은 피곤하지 않음)
-3.  **Score 계산**: Softmax를 거쳐 "animal"에 높은 가중치(예: 0.8), "street"에 낮은 가중치(예: 0.01) 부여.
-4.  **Value 합**: "animal"의 정보($v_{animal}$)를 많이 가져와서 "it"의 새로운 표현을 만듦.
-5.  **결과**: "it"은 문맥적으로 "animal"의 속성을 가지게 됨.
-
-### 시각적 다이어그램
+### 시각적 다이어그램 (Matrix View)
 
 ```mermaid
 graph TD
-    subgraph Inputs
-    X["Inputs (Embeddings)"]
+    subgraph "Single Head Attention"
+    Q[Query (L x d_k)]
+    K[Key (L x d_k)]
+    V[Value (L x d_k)]
+
+    Q -- "MatMul" --> Score["Scores (Q @ K.T)"]
+    K --> Score
+    Score -- "Scale & Softmax" --> Attn["Attn Weights (L x L)"]
+
+    Attn --> Out["Output (Attn @ V)"]
+    V --> Out
     end
 
-    X --> Q[Linear -> Q]
-    X --> K[Linear -> K]
-    X --> V[Linear -> V]
-
-    Q & K --> Matmul["MatMul (QK^T)"]
-    Matmul --> Scale["Scale"]
-    Scale --> Softmax["Softmax"]
-
-    Softmax -- "Attention Weights" --> Matmul2
-    V --> Matmul2["MatMul (Weights * V)"]
-
-    Matmul2 --> Output["Output (Contextualized Vector)"]
+    subgraph "Multi-Head"
+    Input --> Split[Split into h Heads]
+    Split --> Head1[Head 1]
+    Split --> Head2[Head 2 ...]
+    Head1 --> Concat
+    Head2 --> Concat
+    Concat --> Projection["Linear (W^O)"]
+    end
 ```
