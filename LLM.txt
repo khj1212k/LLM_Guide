@@ -1,58 +1,91 @@
-Large Language Models (LLM) Guide
-├── 01. Pre-Transformer Era & Foundations
-│   ├── Statistical Language Models (N-gram)
-│   ├── Neural Language Models (RNN, LSTM, GRU)
-│   └── Word Embeddings (Word2Vec, GloVe, FastText)
+LLM Guide (Deep Structure)
+├── 01_Foundations_Era
+│   ├── 01_Statistical_LM
+│   │   ├── 01_N_Gram.md
+│   │   └── README.md
+│   ├── 02_Neural_LM
+│   │   ├── 01_RNN_LSTM.md
+│   │   ├── 02_Word2Vec.md
+│   │   └── README.md
+│   └── README.md
 │
-├── 02. The Transformer Revolution (Architecture)
-│   ├── The Transformer (Attention is All You Need)
-│   ├── Tokenization (BPE, WordPiece, SentencePiece)
-│   └── Positional Encoding (Absolute, Relative, RoPE, ALiBi)
+├── 02_Transformer_Era
+│   ├── 01_Architecture
+│   │   ├── 01_Self_Attention.md
+│   │   ├── 02_Positional_Encoding.md
+│   │   └── README.md
+│   ├── 02_Tokenization
+│   │   ├── 01_BPE_Subword.md
+│   │   └── README.md
+│   └── README.md
 │
-├── 03. Pre-training Era (BERT & Friends)
-│   ├── Encoder-only (Auto-Encoding)
-│   │   ├── BERT (Bidirectional Encoder Representations)
-│   │   ├── RoBERTa (Robustly Optimized BERT)
-│   │   ├── ALBERT (A Lite BERT)
-│   │   └── DeBERTa (Decoding-enhanced BERT)
-│   ├── Encoder-Decoder (Seq2Seq)
-│   │   ├── T5 (Text-to-Text Transfer Transformer)
-│   │   ├── BART (Bidirectional and Auto-Regressive)
-│   │   └── UL2 (Unifying Language Learning Paradigms)
-│   └── Decoder-only (Auto-Regressive) - Early GPT
-│       ├── GPT-1 (Improving Language Understanding)
-│       └── GPT-2 (Language Models are Unsupervised Multitask Learners)
+├── 03_Pretraining_Era
+│   ├── 01_Encoder_Only
+│   │   ├── 01_BERT.md
+│   │   ├── 02_RoBERTa.md
+│   │   └── README.md
+│   ├── 02_Decoder_Only
+│   │   ├── 01_GPT_1_2.md
+│   │   └── README.md
+│   ├── 03_Encoder_Decoder
+│   │   ├── 01_T5.md
+│   │   ├── 02_BART.md
+│   │   └── README.md
+│   └── README.md
 │
-├── 04. Large Scale Era (The Scaling Laws)
-│   ├── Scaling Laws (Kaplan et al., Chinchilla)
-│   ├── GPT-3 (Few-Shot Learners)
-│   ├── PaLM (Pathways Language Model)
-│   ├── Gopher / Chinchilla (Compute Optimal)
-│   └── BLOOM / OPT (Open Source Foundations)
+├── 04_Large_Scale_Era
+│   ├── 01_Scaling_Laws
+│   │   ├── 01_Kaplan_Chinchilla.md
+│   │   └── README.md
+│   ├── 02_The_First_Giant
+│   │   ├── 01_GPT_3.md
+│   │   └── README.md
+│   ├── 03_Emergent_Abilities
+│   │   ├── 01_Few_Shot_CoT.md
+│   │   └── README.md
+│   └── README.md
 │
-├── 05. Instruction Tuning & Alignment (Chat Era)
-│   ├── Instruction Tuning
-│   │   ├── FLAN (Finetuned Language Models)
-│   │   └── InstructGPT
-│   ├── Human Alignment (RLHF & DPO)
-│   │   ├── RLHF (PPO - Proximal Policy Optimization)
-│   │   └── DPO (Direct Preference Optimization)
-│   └── Models
-│       ├── ChatGPT / GPT-4
-│       ├── Claude (Constitutional AI)
-│       └── Gemini
+├── 05_Instruction_Alignment
+│   ├── 01_Instruction_Tuning
+│   │   ├── 01_FLAN.md
+│   │   ├── 02_InstructGPT.md
+│   │   └── README.md
+│   ├── 02_Proprietary_Giants (SOTA)
+│   │   ├── 01_GPT_4_ChatGPT.md
+│   │   ├── 02_Claude_Family.md
+│   │   ├── 03_Gemini_Family.md
+│   │   ├── 04_Grok.md
+│   │   └── README.md
+│   ├── 03_Alignment_Methods
+│   │   ├── 01_RLHF.md
+│   │   ├── 02_DPO.md
+│   │   └── README.md
+│   └── README.md
 │
-├── 06. Efficient & Open Source (The LLaMA Moment)
-│   ├── LLaMA Family
-│   │   ├── LLaMA 1, 2, 3
-│   │   └── Alpaca / Vicuna (Community Fine-tunes)
-│   ├── Mistral / Mixtral (MoE - Mixture of Experts)
-│   ├── Qwen / Yi / DeepSeek (Strong Open Models)
-│   └── Efficient Fine-tuning (PEFT)
-│       ├── LoRA (Low-Rank Adaptation)
-│       └── QLoRA (Quantized LoRA)
+├── 06_Efficient_OpenSource
+│   ├── 01_Open_Foundation_Models
+│   │   ├── 01_LLaMA_Family.md
+│   │   ├── 02_Mistral_Mixtral.md
+│   │   ├── 03_Qwen_DeepSeek.md
+│   │   └── README.md
+│   ├── 02_PEFT
+│   │   ├── 01_LoRA.md
+│   │   ├── 02_QLoRA.md
+│   │   └── README.md
+│   └── README.md
 │
-└── 07. Applications & Agents (Beyond Text Generation)
-    ├── RAG (Retrieval-Augmented Generation)
-    ├── Tool Use & Function Calling
-    └── Agents (ReAct, AutoGPT, Multi-Agent Systems)
+└── 07_Applications_Agents
+    ├── 01_RAG
+    │   ├── 01_Naive_RAG.md
+    │   ├── 02_Advanced_RAG.md
+    │   ├── 03_GraphRAG.md
+    │   └── README.md
+    ├── 02_AI_Search_Services
+    │   ├── 01_Perplexity.md
+    │   └── README.md
+    ├── 03_Agents
+    │   ├── 01_ReAct.md
+    │   ├── 02_AutoGPT.md
+    │   ├── 03_Multi_Agent_Systems.md
+    │   └── README.md
+    └── README.md
