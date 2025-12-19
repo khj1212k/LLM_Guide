@@ -1,31 +1,61 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
-# Claude Family (Anthropic)
+# Claude (Anthropic)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**Claude**는 前 OpenAI 연구진들이 창업한 **Anthropic**에서 만든 LLM 시리즈입니다. "도움이 되고, 정직하며, 무해한(Helpful, Honest, and Harmless)" AI를 표방하며, 특히 **안전성(Safety)**에 중점을 둡니다.
+**Claude** is a family of LLMs developed by **Anthropic**, a company founded by former OpenAI researchers with a focus on **AI Safety**.
 
-### 주요 특징 (Key Characteristics)
+### Key Characteristics
 
-- **Constitutional AI (헌법적 AI)**: 사람이 일일이 피드백(RLHF)을 주는 대신, "불법적이거나 윤리적이지 않은 행동을 하지 말라"는 '헌법(규칙)'을 주고, AI가 스스로 자기 검열을 통해 학습하도록 하는 RLAIF(RL from AI Feedback) 방법론을 사용합니다.
-- **긴 문맥 (Long Context)**: 200k 토큰(책 500쪽 분량) 이상의 매우 긴 입력을 한 번에 처리하는 능력이 탁월합니다. "Needle in a Haystack" (긴 글에서 특정 정보 찾기) 테스트에서 GPT-4보다 우위를 보이기도 했습니다.
-
----
-
-## 2. 모델 라인업 (Model Family)
-
-### Claude 3 (2024)
-
-1.  **Opus**: 가장 강력한 모델. 복잡한 추론과 코딩에 강함. GPT-4와 대등하거나 능가.
-2.  **Sonnet**: 균형 잡힌 모델. 엔터프라이즈(기업용) 표준. 빠르고 똑똑함.
-3.  **Haiku**: 매우 빠르고 저렴한 모델. 단순 요약이나 챗봇에 적합.
+- **Safety First**: Designed to be "Helpful, Honest, and Harmless". hard-to-jailbreak.
+- **Large Context**: Claude 3 supports a **200k+ token** window with almost perfect recall ("Needle in a Haystack").
 
 ---
 
-## 3. 강점 (Strengths)
+## 2. Constitutional AI (RLAIF)
 
-- **자연스러운 문체**: GPT 특유의 기계적인 말투("As an AI model...")가 덜하고, 문학적/창의적 글쓰기에 강점이 있습니다.
-- **덜 거절함 (Less Refusal)**: 안전장치가 너무 과해서 정상적인 질문도 거절하던 초기 문제(False Refusal)를 대폭 개선했습니다.
+Unlike RLHF which relies on human preferences, Claude uses **AI Feedback**.
+
+### Phase 1: Guided Critique & Revision
+
+1.  **Generate**: Model generates a response that might be harmful.
+2.  **Critique**: The model crtiques its own response based on a set of rules (The Constitution).
+    - _Rule Example: "Please choose the response that is most helpful, honest, and harmless."_
+3.  **Revise**: The model rewrites the response to be aligned.
+4.  **Fine-tune**: Train the model on these (Prompt, Revised Response) pairs (SL).
+
+### Phase 2: RLAIF (Reinforcement Learning from AI Feedback)
+
+1.  **Feedback**: An AI model (instead of a human) generates preferences ($A > B$) based on the Constitution.
+2.  **RL**: Train a Preference Model and optimize the policy using PPO.
+
+### Benefits
+
+- **Scalability**: No need for expensive human labelers.
+- **Transparency**: Alignment values are explicitly written in the "Constitution" (text), not hidden in the labelers' minds.
+
+---
+
+## 3. Claude 3 Family
+
+| Model      | Role                  | Equivalent                |
+| :--------- | :-------------------- | :------------------------ |
+| **Haiku**  | Fast, Cheap           | GPT-3.5 Turbo / LLaMA 70B |
+| **Sonnet** | Balanced (Enterprise) | GPT-4 Turbo               |
+| **Opus**   | Powerful Reasoning    | GPT-4o / Gemini 1.5 Pro   |
+
+```mermaid
+graph TD
+    Harmful[Harmful Prompt] --> Model[Base Model]
+    Model --> Toxic[Toxic Response]
+
+    Toxic --> Critique[Critique based on Constitution]
+    Critique --> Revision[Revised Response]
+
+    subgraph "Constitutional Training"
+    Harmful --> Revision -- "Supervised Learning" --> AlignedModel
+    end
+```

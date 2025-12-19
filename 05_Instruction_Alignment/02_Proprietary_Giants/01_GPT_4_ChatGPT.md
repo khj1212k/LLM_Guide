@@ -1,32 +1,66 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
-# GPT-4 & ChatGPT
+# GPT-4 (OpenAI)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**GPT-4**는 OpenAI가 개발한 대규모 멀티모달 모델(LMM)입니다. 현존하는 상용 LLM 중 가장 강력한 성능(SOTA)을 보여주는 모델로, 텍스트뿐만 아니라 이미지 입력도 이해할 수 있습니다.
+**GPT-4** is a large-scale multimodal model developed by OpenAI, widely considered the **SOTA (State-of-the-Art)** for general-purpose reasoning as of 2023-2024.
 
-### 주요 특징 (Key Characteristics)
+### Key Capabilities
 
-- **MoE (Mixture of Experts) 추정**: 1.8T(1조 8천억) 개의 파라미터를 가졌으나, 16개의 전문가(Expert) 모델로 쪼개져 있어 추론 시에는 효율적으로 동작한다고 알려져 있습니다 (비공식).
-- **고급 추론 (Reasoning)**: 미국 변호사 시험(Bar Exam) 상위 10%, 생물학 올림피아드 등 전문적인 시험에서 인간 전문가 수준의 점수를 획득했습니다.
-- **멀티모달**: "냉장고 사진을 보여주고 요리법을 물어보면" 재료를 식별하고 레시피를 제안할 수 있습니다.
-
----
-
-## 2. 발전 과정 (Timeline)
-
-1.  **ChatGPT (GPT-3.5)**: 2022년 11월 출시. 대중에게 AI의 충격을 안겨줌. 무료.
-2.  **GPT-4**: 2023년 3월 출시. 유료(Plus). 압도적인 성능 격차.
-3.  **GPT-4 Turbo**: 2023년 11월. 더 빠르고, 더 긴 문맥(128k)을 지원하며 가격 인하.
-4.  **GPT-4o (Omni)**: 2024년 5월. 텍스트, 오디오, 이미지를 실시간으로 동시에 처리하는 통합 모델.
+- **Advanced Reasoning**: Scored in the top 10% of the Uniform Bar Exam.
+- **Multimodal**: Can analyze images (e.g., explaining a meme, reading a chart) and generate code based on visual inputs.
 
 ---
 
-## 3. 활용 사례
+## 2. Architecture Hypotheses
 
-- **Coding Assistant**: 복잡한 리팩토링 및 아키텍처 설계.
-- **Content Creation**: 시나리오, 마케팅 문구 작성.
-- **Data Analysis**: CSV 파일을 업로드하면 Python 코드를 짜서 분석 그래프를 그려줌 (Code Interpreter).
+While OpenAI keeps the architecture closed, leakages and research community consensus suggest the following:
+
+### A. Mixture of Experts (MoE)
+
+It is widely believed that GPT-4 is not a single dense model, but a **Mixture of Experts**.
+
+- **Structure**: Approximately **8 experts**, each with ~220B parameters.
+- **Total Size**: $\approx 1.8$ Trillion parameters.
+- **Inference**: Only 2 experts are active per token, keeping inference cost low ($\approx 2 \times 220B$).
+
+### B. Process Supervision (PRM)
+
+Instead of just rewarding the final answer (Outcome Supervision), GPT-4 likely uses **Process Reward Models (PRMs)**.
+
+- **Method**: The reward model evaluates **each step** of a chain-of-thought.
+- **Benefit**: Significantly reduces logic errors in math and coding.
+
+---
+
+## 3. Product Lineup
+
+| Model             | Release  | Context | Feature                                                               |
+| :---------------- | :------- | :------ | :-------------------------------------------------------------------- |
+| **GPT-4**         | Mar 2023 | 8k/32k  | Initial release. Expensive.                                           |
+| **GPT-4 Turbo**   | Nov 2023 | 128k    | Faster, Cheaper, JSON mode.                                           |
+| **GPT-4o (Omni)** | May 2024 | 128k    | **Native Multimodal** (Audio/Vision/Text in one). Real-time response. |
+
+### Visual Diagram (MoE Hypothesis)
+
+```mermaid
+graph TD
+    Input[Token] --> Router[Gating Network]
+
+    subgraph "Expert Layers"
+    E1[Expert 1: Coding]
+    E2[Expert 2: Literature]
+    E3[Expert 3: Math]
+    E8[...]
+    end
+
+    Router -- "Route to Top-2" --> E1
+    Router -- "Route to Top-2" --> E3
+
+    E1 --> Agg[Weighted Sum]
+    E3 --> Agg
+    Agg --> Output
+```

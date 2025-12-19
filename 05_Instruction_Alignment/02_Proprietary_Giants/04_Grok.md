@@ -1,39 +1,58 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # Grok (xAI)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**Grok**은 일론 머스크(Elon Musk)가 설립한 **xAI**에서 개발한 LLM입니다. "은하수를 여행하는 히치하이커를 위한 안내서"에서 영감을 받아, 약간의 **유머(Wit)**와 반항적인 기질을 가지도록 설계되었습니다.
+**Grok** is an LLM developed by Elon Musk's **xAI**. It distinguishes itself with **Real-time Knowledge** (via X/Twitter) and a "Spicy" (witty/rebellious) personality.
 
-### 주요 특징 (Key Characteristics)
+### Key Characteristics
 
-- **실시간 접근 (Real-time Access)**: X(구 트위터) 플랫폼의 데이터에 실시간으로 접근할 수 있습니다. 방금 일어난 뉴스나 트렌드를 즉시 반영하여 답변합니다.
-- **Fun Mode**: 딱딱하고 정치적으로 올바른(PC) 답변만 하는 다른 AI들과 달리, 풍자적이거나 유머러스한 답변을 할 수 있습니다.
-- **오픈 웨이트 (Open Weights)**: Grok-1 (314B 파라미터)의 가중치를 오픈소스로 공개하여 커뮤니티의 지지를 받았습니다.
-
----
-
-## 2. 모델 성능
-
-### Grok-1
-
-- 3,140억 개의 파라미터를 가진 MoE(Mixture of Experts) 모델.
-- LLaMA 2 (70B)보다 성능이 좋음.
-
-### Grok-1.5 / 1.5 Vision
-
-- 추론 능력(수학, 코딩)이 대폭 강화됨.
-- 문서나 표, 스크린샷을 이해하는 멀티모달 기능 추가.
+- **Real-time**: Access to the X firehose allows it to answer questions about breaking news instantly.
+- **Fun Mode**: Willing to answer controversial questions or tell jokes that other "safe" AIs refuse.
 
 ---
 
-## 3. 차별점 (Differentiation)
+## 2. Technology Stack
 
-| 특징       | GPT-4 / Claude         | Grok                              |
-| :--------- | :--------------------- | :-------------------------------- |
-| **데이터** | 학습 시점(Cutoff) 존재 | **X(Twitter) 실시간 연동**        |
-| **성격**   | 안전하고 정중함        | **재치 있고 솔직함 (Spicy)**      |
-| **접근성** | API / 웹 (폐쇄적)      | Premium 구독자 제공 & 오픈 웨이트 |
+### A. Infrastructure (Rust + JAX)
+
+Unlike most labs using Python + PyTorch, xAI built a custom training stack using **Rust** and **JAX**.
+
+- **Reason**: To orchestrate massive training runs across tens of thousands of GPUs with higher reliability and deterministic behavior.
+
+### B. Grok-1 Architecture
+
+- **Parameter Count**: 314 Billion (Massive).
+- **Architecture**: **Mixture of Experts (MoE)**.
+  - 8 Experts.
+  - 2 active experts per token.
+  - Active parameters: ~86B.
+- **Open Weights**: xAI released the raw weights of Grok-1 on BitTorrent, making it the largest open-weights model available.
+
+---
+
+## 3. Comparison
+
+| Feature              | GPT-4 / Claude        | Grok                 |
+| :------------------- | :-------------------- | :------------------- |
+| **Knowledge Cutoff** | 6 months ~ 1 year ago | **Real-time (Now)**  |
+| **Tone**             | Formal, Safe          | **Witty, Sarcastic** |
+| **Access**           | API / Web             | **X Premium+**       |
+
+```mermaid
+graph TD
+    UserQuery[User: What happened just now?]
+
+    subgraph xAI_System
+    Grok[Grok LLM]
+    X_Data[X (Twitter) Real-time Stream]
+
+    Grok -- "Retrieves" --> X_Data
+    X_Data -- "Live Tweets" --> Grok
+    end
+
+    Grok --> Answer["Answer with Live Info"]
+```
