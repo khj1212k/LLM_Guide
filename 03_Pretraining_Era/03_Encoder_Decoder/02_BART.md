@@ -1,17 +1,51 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # BART (Bidirectional and Auto-Regressive Transformers)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**BART**는 Facebook AI가 개발한 **인코더-디코더(Seq2Seq)** 모델입니다. BERT(인코더)의 양방향 이해 능력과 GPT(디코더)의 생성 능력을 결합했습니다.
+**BART** is a denoising autoencoder developed by Facebook AI. It combines a **Bidirectional Encoder** (like BERT) with an **Autoregressive Decoder** (like GPT).
 
-### 특징
+### Key Characteristics
 
-- **Denoising Autoencoder**: 입력 텍스트를 고의로 훼손(노이즈 추가)한 뒤, 원래 문장으로 복구하도록 학습합니다.
-- **노이즈 종류**:
-  - **Token Masking**: BERT처럼 단어 가리기.
-  - **Sentence Permutation**: 문장 순서 섞기.
-  - **Note**: T5가 Span Corruption에 집중했다면, BART는 문장 구조 자체를 복구하는 데 강점이 있어 **문서 요약(Summarization)** 태스크에서 주로 사용됩니다.
+- **General Purpose**: Good at both understanding (classification) and generation (summarization, translation).
+- **Noising Functions**: Trained by corrupting text with an arbitrary noising function and learning to reconstruct the original text.
+
+---
+
+## 2. Operating Principle
+
+### Denoising Objectives
+
+BART is trained to reconstruct the original document $X$ from a corrupted version $\tilde{X}$.
+$$ L*{BART} = - \sum \log P(x_t | x*{<t}, \text{Encoder}(\tilde{X})) $$
+
+BART uses a variety of noise transformations:
+
+1.  **Token Masking**: Like BERT. `The [MASK] sat on the mat.`
+2.  **Token Deletion**: Tokens are removed. The model must decide which positions are missing.
+3.  **Text Infilling**: A span of text is replaced with a **single** mask token. (Similar to T5, but span lengths are sampled from a Poisson distribution).
+4.  **Sentence Permutation**: Sentences are shuffled in random order. `Sentence B. Sentence A.`
+5.  **Document Rotation**: A token is chosen at random effectively rotating the document to start with that token.
+
+---
+
+## 3. Architecture
+
+BART connects BERT and GPT with Cross-Attention.
+
+```mermaid
+graph TD
+    subgraph "Encoder (Bidirectional)"
+    Noise[Corrupted Input] --> EncLayer[BERT-like Layers]
+    end
+
+    subgraph "Decoder (Autoregressive)"
+    Shifted[Shifted Output] --> DecLayer[GPT-like Layers]
+    end
+
+    EncLayer -- "Cross Attention" --> DecLayer
+    DecLayer --> Recon[Reconstructed Original]
+```
