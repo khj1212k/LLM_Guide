@@ -1,45 +1,45 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # InstructGPT
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**InstructGPT**는 OpenAI가 GPT-3를 인간의 의도(Intention)에 맞게 정렬(Align)시킨 모델입니다. "유용하고(Helpful), 정직하며(Honest), 무해한(Harmless)" AI를 만드는 것을 목표로 합니다.
+**InstructGPT** is a model by OpenAI that aligns GPT-3 with human intent using **RLHF (Reinforcement Learning from Human Feedback)**. It is the direct predecessor to **ChatGPT**.
 
-### 역사 (History)
+### History
 
-- **논문**: "Training language models to follow instructions with human feedback" (Ouyang et al., NeurIPS 2022).
-- **의의**: 단순히 텍스트를 예측하는 것이 아니라, 사용자가 진정으로 원하는 것에 답하게 하는 **RLHF(인간 피드백 기반 강화학습)** 파이프라인의 표준을 제시했습니다.
+- **Paper**: "Training language models to follow instructions with human feedback" (Ouyang et al., NeurIPS 2022).
+- **Significance**: It shifted the focus from "Next Token Prediction" to "Helpful, Honest, and Harmless" alignment, establishing the modern LLM training pipeline.
 
 ---
 
-## 2. 3단계 학습 파이프라인 (The 3-Step Pipeline)
+## 2. The 3-Step Training Pipeline
 
 ### Step 1: SFT (Supervised Fine-Tuning)
 
-- **데이터**: 사람이 직접 작성한 질문(Prompt)과 이상적인 답변(Demonstration) 데이터셋 (약 13k 개).
-- **학습**: GPT-3를 지도 학습(Supervised Learning)으로 미세 조정.
-- **결과**: `SFT Model` (아직은 사람이 일일이 가르쳐야 함. 확장성 부족).
+- **Data**: Human-written prompts and ideal demonstrations (~13k).
+- **Process**: Fine-tune GPT-3 using standard supervised learning.
+- **Outcome**: A model that mimics human writing style but lacks preference ranking capabilities.
 
 ### Step 2: Reward Modeling (RM)
 
-- **데이터**: 모델이 생성한 여러 답변(A, B, C, D)에 대해 라벨러가 선호도 순위를 매김 (Ranking). $A > C > B > D$. (약 33k 개 프롬프트).
-- **학습**: 입력(프롬프트+답변)을 받으면 스칼라 점수(Scalar Reward)를 뱉는 보상 모델 학습.
-- **수식**:
-  $$ loss(\theta) = - \mathbb{E}_{(x, y_w, y_l) \sim D} [\log(\sigma(r_\theta(x, y*w) - r*\theta(x, y_l)))] $$
-    (승리한 답변 $y_w$의 점수가 패배한 답변 $y_l$보다 높도록 학습)
+- **Data**: Model generates multiple outputs ($A, B, C, D$) for a prompt. Humans rank them ($D > C > A > B$). (~33k prompts).
+- **Process**: Train a Reward Model to predict a scalar score $r_\theta(x, y)$ that matches human ranking.
+- **Loss**:
+  $$ loss(\theta) = - \mathbb{E} [\log(\sigma(r_\theta(x, y_w) - r_\theta(x, y_l)))] $$
+    (Maximize margin between Winner $y_w$ and Loser $y_l$).
 
 ### Step 3: PPO (Proximal Policy Optimization)
 
-- **데이터**: 새로운 프롬프트 (라벨 없음) + RM의 피드백. (약 31k 개).
-- **학습**: RM이 높은 점수를 주는 방향으로 정책 모델(SFT Model)을 강화학습.
-- **결과**: `InstructGPT (RLHF Model)`.
+- **Data**: New prompts without labels (~31k).
+- **Process**: Optimize the policy to maximize the RM's score using Reinforcement Learning (PPO).
+- **Constraint**: Add a KL Divergence penalty to prevent the model from drifting too far from the SFT model.
 
 ---
 
-## 3. 시각적 다이어그램
+## 3. Visual Diagram
 
 ```mermaid
 graph TD

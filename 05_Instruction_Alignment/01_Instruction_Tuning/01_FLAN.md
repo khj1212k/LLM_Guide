@@ -1,40 +1,49 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # FLAN (Finetuned Language Models)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**FLAN**은 Google이 발표한 연구로, "모델 크기를 키우는 것(Scaling)만큼이나, 다양한 지시문(Instruction)으로 튜닝하는 것이 중요하다"는 것을 증명한 모델입니다.
+**FLAN** (Finetuned Language Net) is a Google research project demonstrating that fine-tuning a model on a collection of datasets phrased as instructions significantly improves **Zero-shot** performance on **unseen tasks**.
 
-### 역사 (History)
+### History
 
-- **논문**: "Finetuned Language Models Are Zero-Shot Learners" (Wei et al., ICLR 2022).
-- **영향**: 단순히 다음 단어를 예측하는 것보다, "번역해", "요약해" 같은 명시적인 지시를 학습시키는 **Instruction Tuning**의 효용성을 널리 알렸습니다.
+- **Paper**: "Finetuned Language Models Are Zero-Shot Learners" (Wei et al., ICLR 2022).
+- **Impact**: It popularized **Instruction Tuning**, showing that scale isn't the only way to improve generality.
 
-### 주요 특징 (Key Characteristics)
+### Key Characteristics
 
-- **메타 태스크 학습**: 수십 개의 NLP 데이터셋을 "지시문(Instruction) + 입력 -> 출력" 형태로 템플릿화하여 학습했습니다.
-- **Zero-shot 일반화**: 학습하지 않은 새로운 유형의 지시문도 이해하고 수행하는 능력이 생겼습니다.
-
----
-
-## 2. 데이터셋 구성 (Data Construction)
-
-다양한 기존 NLP 데이터셋을 자연어 템플릿으로 변환합니다.
-
-- **원천 데이터 (NLI)**: 전제(P), 가설(H), 라벨(함의/모순).
-- **FLAN 템플릿 1**:
-  - 입력: "전제: {P}. 가설: {H}. 가설이 전제로부터 도출되나요?"
-  - 출력: "예" 또는 "아니오".
-- **FLAN 템플릿 2**:
-  - 입력: "{P}라는 문장을 읽었어. {H}가 참일까?"
-  - 출력: "그렇다" 또는 "아니다".
+- **Instruction Templates**: Converts standard NLP tasks (Translation, QA, NLI) into natural language instructions.
+- **Unseen Task Generalization**: Training on tasks A, B, and C allows the model to perform task D without ever seeing it.
 
 ---
 
-## 3. 시각적 다이어그램
+## 2. FLAN vs InstructGPT
+
+| Feature         | FLAN (Instruction Tuning)               | InstructGPT (RLHF)                |
+| :-------------- | :-------------------------------------- | :-------------------------------- |
+| **Data Source** | Academic Datasets (SQuAD, MNLI, etc.)   | Human-written Prompts & Feedback  |
+| **Objective**   | Supervised Fine-Tuning (SFT)            | Reinforcement Learning (PPO)      |
+| **Goal**        | Solves NLP tasks (QA, Translation) well | Solves open-ended Chat, alignment |
+| **Nature**      | **Task Generalization**                 | **Preference Alignment**          |
+
+---
+
+## 3. Data Construction (Templates)
+
+FLAN wraps existing datasets into templates.
+
+**Source**: Premise (P), Hypothesis (H).
+
+- **Template 1**: "Premise: {P}. Hypothesis: {H}. Does the hypothesis follow from the premise?" $\to$ "Yes/No"
+- **Template 2**: "Read this: {P}. Is {H} true?" $\to$ "True/False"
+- **Template 3**: "Based on {P}, can we conclude {H}?"
+
+By seeing thousands of such patterns, the model learns the _concept_ of "following instructions" rather than just memorizing specific task formats.
+
+### Visual Diagram
 
 ```mermaid
 graph TD
