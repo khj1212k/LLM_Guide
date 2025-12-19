@@ -6,49 +6,56 @@
 
 ### 정의 (Definition)
 
-**DPO**는 복잡한 강화학습(RL) 과정 없이, 선호 데이터(Preference Data)를 사용하여 **직접(Direct)** 언어 모델을 최적화하는 기법입니다. "RLHF의 복잡함을 걷어내고, 단순한 분류 문제(Classification)로 풀자"는 아이디어입니다.
+**DPO**는 복잡한 강화학습(PPO)과 별도의 보상 모델(Reward Model) 학습 과정 없이, 선호 데이터(Preference Data)에 대해 **정책 모델 자체를 직접 최적화**하는 혁신적인 기법입니다.
 
 ### 역사 (History)
 
 - **논문**: "Direct Preference Optimization: Your Language Model is Secretly a Reward Model" (Rafailov et al., NeurIPS 2023).
-- **영향**: 2023년 말부터 오픈소스 모델(Mistral, Zephyr 등)의 표준 정렬 방법론으로 자리 잡았습니다.
-
-### 주요 특징 (Key Characteristics)
-
-- **No Reward Model**: 별도의 보상 모델을 학습할 필요가 없습니다.
-- **No PPO**: 불안정한 강화학습 루프가 없습니다.
-- **수학적 동치**: RLHF가 최적화하려는 목적 함수와 수학적으로 동일한 해를 찾음이 증명되었습니다.
+- **핵심 발견**: RLHF의 보상 최대화 문제는 닫힌 형태(Closed-form)의 수학적 해를 가지며, 이를 이용하면 RL 없이 지도 학습(Classification) 문제로 변환할 수 있다.
 
 ---
 
 ## 2. 작동 원리 (Operating Principle)
 
-선호 데이터 쌍 $(x, y_w, y_l)$이 있을 때:
+### A. 유도 과정 (Derivation)
 
-- $x$: 프롬프트.
-- $y_w$: 승리(Winner) 답변.
-- $y_l$: 패배(Loser) 답변.
+RLHF의 최적 정책 $\pi^*$는 보상 함수 $r(x, y)$와 다음과 같은 관계가 있음이 증명되었습니다.
+$$ r(x, y) = \beta \log \frac{\pi^\*(y|x)}{\pi\_{ref}(y|x)} + Z(x) $$
+즉, 보상(Reward)은 "참조 모델 대비 최적 모델의 확률 비율(Log Ratio)"로 표현될 수 있습니다.
 
-DPO는 모델이 **패배 답변보다 승리 답변에 더 높은 확률**을 부여하도록 학습합니다.
+### B. 손실 함수 (Loss Function)
 
-$$ L*{DPO} = - \mathbb{E} \left[ \log \sigma \left( \beta \log \frac{\pi(y_w|x)}{\pi*{ref}(y*w|x)} - \beta \log \frac{\pi(y_l|x)}{\pi*{ref}(y_l|x)} \right) \right] $$
+위 식을 Bradley-Terry 모델(선호도 확률)에 대입하면, DPO의 손실 함수가 나옵니다.
+
+$$ L*{DPO}(\pi*\theta; \pi*{ref}) = - \mathbb{E}*{(x, y*w, y_l) \sim D} \left[ \log \sigma \left( \beta \log \frac{\pi*\theta(y*w|x)}{\pi*{ref}(y*w|x)} - \beta \log \frac{\pi*\theta(y*l|x)}{\pi*{ref}(y_l|x)} \right) \right] $$
+
+- **직관적 해석**:
+  - $\pi_\theta(y_w|x)$ (이긴 답변의 확률)은 높이고,
+  - $\pi_\theta(y_l|x)$ (진 답변의 확률)은 낮춥니다.
+  - 단, $\pi_{ref}$(원래 모델)와의 비율을 사용하므로 KL Divergence 제약이 자동으로 포함됩니다.
 
 ---
 
 ## 3. RLHF vs DPO 비교
 
-| 특징        | RLHF (PPO)                       | DPO                   |
-| :---------- | :------------------------------- | :-------------------- |
-| **모델 수** | 4개 (Policy, Ref, Reward, Value) | 2개 (Policy, Ref)     |
-| **안정성**  | 낮음 (하이퍼파라미터 민감)       | 높음 (지도 학습 수준) |
-| **메모리**  | 매우 많이 필요                   | 상대적으로 적음       |
-| **성능**    | 최상위권 (GPT-4)                 | 최상위권에 준함       |
+| 특징       | RLHF (PPO)                                               | DPO                                           |
+| :--------- | :------------------------------------------------------- | :-------------------------------------------- |
+| **복잡도** | **높음** (Policy, Value, Reward, Ref 모델 4개 로드 필요) | **낮음** (Policy, Ref 모델 2개면 충분)        |
+| **안정성** | 낮음 (발산하기 쉬움)                                     | **높음** (Loss가 수렴함)                      |
+| **성능**   | 최고점 (GPT-4)                                           | RLHF와 대등하거나 약간 우수 (Zephyr, Mistral) |
 
 ```mermaid
 graph TD
-    Data[Preference Data (Win/Lose)] --> DPO_Loss
-    Model[LLM Policy] --> DPO_Loss
-    Ref[Reference LLM] --> DPO_Loss
+    subgraph "RLHF (Complex)"
+    D1[Data] --> RM[Reward Model]
+    RM --> PPO[PPO Loop]
+    PPO --> Result1[Aligned Model]
+    end
 
-    DPO_Loss[Compute DPO Gradient] --> Update[Update Weights]
+    subgraph "DPO (Simple)"
+    D2[Preference Data] --> Loss[DPO Loss]
+    Loss --> Result2[Aligned Model]
+    end
+
+    style DPO fill:#e1f5fe,stroke:#01579b
 ```

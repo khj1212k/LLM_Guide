@@ -6,39 +6,43 @@
 
 ### 정의 (Definition)
 
-**RLHF**는 인간의 피드백을 보상 신호(Reward Signal)로 사용하여 언어 모델을 강화학습으로 최적화하는 기법입니다. "인간이 보기에 좋은 글"을 쓰도록 모델을 훈련시킵니다.
+**RLHF**는 인간의 피드백을 수치화된 보상(Reward)으로 변환하고, 이를 사용하여 언어 모델을 강화학습(RL)으로 최적화하는 방법론입니다.
 
-### 주요 특징 (Key Characteristics)
+### 핵심 아이디어
 
-- **선호도(Preference) 기반**: 정답이 딱 정해져 있지 않은 문제(예: "재미있는 이야기 써줘")에서 인간의 선호도를 반영하기 좋습니다.
-- **KL Divergence Penalty**: 모델이 너무 보상만 쫓느라(Reward Hacking) 원래 언어 능력을 잃어버리지 않도록, 초기 모델과의 차이(KL Divergence)에 벌점을 줍니다.
-
----
-
-## 2. 핵심 알고리즘: PPO (Proximal Policy Optimization)
-
-OpenAI가 주로 사용하는 강화학습 알고리즘입니다.
-
-1.  **환경(Environment)**: 프롬프트.
-2.  **행동(Action)**: 답변 생성.
-3.  **보상(Reward)**: Reward Model이 예측한 점수.
-4.  **업데이트**: 점수를 높이는 방향으로 가중치 업데이트. (단, 너무 급격하게 변하지 않도록 Clip을 씌움).
+- **미분 불가능한 피드백 해결**: "이 글이 재밌다/재미없다"는 평가는 미분 불가능하여 역전파(Backpropagation)를 쓸 수 없습니다. 이를 강화학습으로 풉니다.
+- **KL Divergence Penalty**: 모델이 보상 점수만 따내려고(Reward Hacking) 횡설수설하거나 편법을 쓰는 것을 막기 위해, 원래 언어 모델(SFT Model)의 분포에서 너무 멀어지지 않도록 제약을 겁니다.
 
 ---
 
-## 3. 장단점 (Pros & Cons)
+## 2. PPO 목적 함수 (Objective Function)
 
-- **장점**: 인간의 미묘한 뉘앙스나 윤리적 기준을 반영할 수 있습니다 (Safety).
-- **단점**:
-  - 학습 파이프라인이 매우 복잡하고 불안정합니다.
-  - Reward Model 학습을 위한 라벨링 비용이 매우 비쌉니다.
+가장 널리 쓰이는 PPO 알고리즘의 목적 함수는 다음과 같습니다.
+
+$$ \text{maximize } \mathbb{E}_{(x, y) \sim \pi_{\phi}^{RL}} [r_\theta(x, y) - \beta \log \frac{\pi_{\phi}^{RL}(y|x)}{\pi^{SFT}(y|x)}] $$
+
+1.  **$r_\theta(x, y)$ (보상)**: 보상 모델이 주는 점수. 높을수록 좋습니다.
+2.  **$\beta \log (\pi^{RL} / \pi^{SFT})$ (KL 페널티)**:
+    - 현재 학습 중인 모델($\pi^{RL}$)과 초기 모델($\pi^{SFT}$)의 확률 분포 차이(KL Divergence)를 계산합니다.
+    - 이 차이가 클수록 페널티(음수)를 받아, 모델이 기존 지식을 파괴하지 않도록 붙잡아 둡니다.
+    - $\beta$: 페널티의 강도를 조절하는 하이퍼파라미터.
+
+---
+
+## 3. 학습 과정 (Flow)
+
+1.  **Rollout**: 프롬프트 $x$를 입력받아 답변 $y$를 생성.
+2.  **Evaluate**: 답변 $y$를 Reward Model에 넣어 점수 $R$ 획득.
+3.  **Compute Advantage**: GAE(Generalized Advantage Estimation) 등으로 이득(Advantage) 계산.
+4.  **Update**: 정책 모델 업데이트 (Clipping 적용하여 급격한 변화 방지).
 
 ```mermaid
-graph TD
-    Prompt --> LLM[LLM Agent]
-    LLM --> Answer
-    Answer --> RM[Reward Model]
-    RM --> Score[Scalar Score]
-    Score --> PPO[PPO Algorithm]
-    PPO -- "Update Weights" --> LLM
+graph LR
+    Env[Environment\n(Prompts)] --> Policy
+    Policy -- Action (Text) --> RM[Reward Model]
+    RM -- Reward --> Algorithm[PPO / TRPO]
+    Algorithm -- Policy Update --> Policy
+
+    Comparison[KL Divergence] -- Penalty --> Algorithm
+    InitModel[Initial SFT Model] --> Comparison
 ```
