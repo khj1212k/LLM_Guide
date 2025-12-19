@@ -6,37 +6,62 @@
 
 ### 정의 (Definition)
 
-**Advanced RAG**는 Naive RAG의 한계(낮은 검색 정확도, 답변 품질 저하)를 극복하기 위해, 검색 전/중/후 단계에 다양한 최적화 기법을 적용한 시스템입니다.
+**Advanced RAG**는 Naive RAG의 한계(낮은 검색 정확도, 답변 품질 저하)를 극복하기 위해, 검색 전(Pre)-중(Retrieval)-후(Post) 단계에 다양한 최적화 알고리즘을 적용한 시스템입니다.
 
 ---
 
-## 2. 주요 기법
+## 2. 주요 아키텍처 (Key Modules)
 
-### A. Pre-Retrieval (검색 전)
+### A. 하이브리드 검색 (Hybrid Search)
 
-- **Query Rewriting**: 사용자의 모호한 질문을 검색 엔진이 이해하기 쉬운 형태로 다시 씁니다.
-- **HyDE (Hypothetical Document Embeddings)**: LLM이 "가상의 정답"을 먼저 생성하게 하고, 이 가상 정답과 유의미하게 가까운 실제 문서를 검색합니다.
+키워드 검색의 정확성과 시맨틱 검색의 맥락 이해력을 결합합니다.
 
-### B. Retrieval (검색 중)
+1.  **Spare Search (BM25)**: 정확한 단어 매칭 (TF-IDF 기반). 고유명사 검색에 강함.
+2.  **Dense Search (Embedding)**: 의미적 유사성 (Cosine Similarity).
 
-- **Hybrid Search**: 키워드 매칭(BM25)과 의미 기반(Dense Vector) 검색을 섞어서 사용합니다. (Sparse + Dense).
+**RRF (Reciprocal Rank Fusion)** 알고리즘으로 두 검색 결과를 합칩니다.
+$$ \text{RRF score}(d) = \sum\_{r \in R} \frac{1}{k + rank(d)} $$
+(순위가 높을수록 점수가 크게 오르며, 두 검색 방식 모두에서 상위권인 문서가 최종 상위에 랭크됨)
 
-### C. Post-Retrieval (검색 후)
+### B. 리랭킹 (Re-ranking)
 
-- **Reranking (재순위화)**: 벡터 검색으로 가져온 Top-50개 문서 중, 정밀한 Cross-Encoder 모델을 사용해 진짜 관련 있는 Top-5를 다시 추려냅니다.
-- **Summarization**: 검색된 내용이 너무 길면, 요약해서 프롬프트에 넣습니다.
+초기 검색(Retrieval)은 속도를 위해 가벼운 모델(Bi-Encoder)을 쓰지만, **Re-ranking** 단계에서는 무겁지만 정확한 모델(**Cross-Encoder**)을 씁니다.
+
+1.  **Retrieval**: 수백만 개 문서 중 Top 50개 후보 추출 (0.1초).
+2.  **Re-ranking**: 질문과 50개 문서 쌍을 심층 분석하여 정확도(Score) 계산 및 재정렬 -> Top 5 추출 (0.5초).
+
+### C. 쿼리 변환 (Query Transformation)
+
+사용자의 질문을 그대로 검색하지 않고, 검색 엔진이 이해하기 쉽게 바꿉니다.
+
+- **Multi-Query**: 하나의 질문을 다양한 관점의 3~4개 질문으로 확장.
+- **HyDE (Hypothetical Document Embeddings)**: LLM에게 "가상의 답변"을 먼저 쓰게 하고, 그 답변과 비슷한 진짜 문서를 찾음.
 
 ---
 
-## 3. 흐름도
+## 3. Naive vs Advanced 흐름 비교
+
+| 단계           | Naive RAG          | Advanced RAG                                |
+| :------------- | :----------------- | :------------------------------------------ |
+| **Indexing**   | 단순 Chunking      | Parent-Child Indexing, Graph Indexing       |
+| **Retrieval**  | Vector Search Only | **Hybrid Search (BM25 + Vector)**           |
+| **Refinement** | Top-K 바로 주입    | **Cross-Encoder Re-ranking**, Summarization |
 
 ```mermaid
 graph TD
-    Q[User Query] --> Rewriter[Query Rewriter]
-    Rewriter --> Search[Hybrid Search]
-    Search --> Candidates[Top 50 Docs]
-    Candidates --> Reranker[Re-ranker Model]
-    Reranker --> TopDocs[Top 5 Docs]
-    TopDocs --> Generator[LLM]
-    Generator --> Answer
+    User[사용자 질문] --> Rewrite[Query Rewriter]
+    Rewrite --> Hybrid[Hybrid Search (BM25 + Vector)]
+
+    subgraph "Retrieval Phase"
+    Hybrid --> Results[Top 50 후보 문서]
+    end
+
+    subgraph "Refinement Phase"
+    Results --> Rerank[Cross-Encoder Re-ranker]
+    Rerank -- "정확도 재산정" --> TopDocs[Top 5 최종 문서]
+    TopDocs --> Compress[Prompt Compression]
+    end
+
+    Compress --> LLM
+    LLM --> Answer
 ```
