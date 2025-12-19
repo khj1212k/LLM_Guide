@@ -1,23 +1,58 @@
-[< 상위 폴더로 이동](README.md)
+[< Go to Parent](README.md)
 
 # Word2Vec (Word Embeddings)
 
-## 1. 상세 설명 (Detailed Description)
+## 1. Detailed Description
 
-### 정의 (Definition)
+### Definition
 
-**Word2Vec**은 2013년 구글(Mikolov et al.)이 발표한 기법으로, 단어를 고정된 크기의 **밀집 벡터(Dense Vector)**로 변환하여 단어 간의 **의미적 유사성**을 수치화합니다.
+**Word2Vec** is a technique created by Google (Mikolov et al., 2013) to represent words as fixed-size **Dense Vectors**. It captures **semantic similarity** based on the Distributional Hypothesis: "words that appear in similar contexts have similar meanings."
 
-### 특징
+### Key Features
 
-- **분산 표현 (Distributed Representation)**: 단어의 의미가 벡터의 여러 차원에 분산되어 저장됩니다.
-- **연산 가능성**: `King - Man + Woman = Queen` 처럼, 단어 의미를 벡터 사칙연산으로 추론할 수 있습니다.
+- **Distributed Representation**: Semantics are distributed across vector dimensions.
+- **Vector Arithmetic**: Supports analogical reasoning (e.g., `King - Man + Woman = Queen`).
 
 ---
 
-## 2. 학습 방법
+## 2. Operating Principle
 
-비지도 학습(Unsupervised Learning)으로, "비슷한 문맥을 가진 단어는 의미도 비슷하다"는 가설을 이용합니다.
+It uses a shallow neural network trained on unsupervised data.
 
-1.  **CBOW (Continuous Bag of Words)**: 주변 단어들로 중심 단어를 예측.
-2.  **Skip-gram**: 중심 단어로 주변 단어들을 예측. (데이터가 적을 때 유리)
+### A. Architectures
+
+1.  **CBOW (Continuous Bag of Words)**: Predicts the **center word** from surrounding context words.
+2.  **Skip-gram**: Predicts **context words** given a center word. (Better for infrequent words).
+
+### B. Skip-gram Objective Function
+
+For a sequence of words $w_1, ..., w_T$, we maximize the average log probability:
+$$ J(\theta) = \frac{1}{T} \sum*{t=1}^{T} \sum*{-c \le j \le c, j \ne 0} \log P(w\_{t+j} | w_t) $$
+($c$ is the window size size).
+
+Using Softmax is computationally expensive ($\sum$ over vocabulary $|V|$). Thus, we use **Negative Sampling**.
+
+### C. Negative Sampling
+
+Instead of predicting probabilities over the entire vocabulary, we turn it into a binary classification problem:
+
+- **Positive Pair**: (Current Word, Context Word) $\rightarrow$ Label 1.
+- **Negative Pair**: (Current Word, Random Word form Corpus) $\rightarrow$ Label 0.
+- Significantly reduces computational cost ($|V| \rightarrow K$ negative samples).
+
+---
+
+## 3. Visual Diagram
+
+```mermaid
+graph TD
+    subgraph "Skip-gram Architecture"
+    Input[Center Word w_t] --> Embed[Embedding Matrix]
+    Embed --> Hidden[Hidden Vector]
+    Hidden --> OutputLayer[Output Matrix]
+
+    OutputLayer --> Softmax[Softmax (Approximated)]
+    Softmax --> Pred1[Predict w_{t-1}]
+    Softmax --> Pred2[Predict w_{t+1}]
+    end
+```
