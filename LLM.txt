@@ -1,0 +1,58 @@
+Large Language Models (LLM) Guide
+├── 01. Pre-Transformer Era & Foundations
+│   ├── Statistical Language Models (N-gram)
+│   ├── Neural Language Models (RNN, LSTM, GRU)
+│   └── Word Embeddings (Word2Vec, GloVe, FastText)
+│
+├── 02. The Transformer Revolution (Architecture)
+│   ├── The Transformer (Attention is All You Need)
+│   ├── Tokenization (BPE, WordPiece, SentencePiece)
+│   └── Positional Encoding (Absolute, Relative, RoPE, ALiBi)
+│
+├── 03. Pre-training Era (BERT & Friends)
+│   ├── Encoder-only (Auto-Encoding)
+│   │   ├── BERT (Bidirectional Encoder Representations)
+│   │   ├── RoBERTa (Robustly Optimized BERT)
+│   │   ├── ALBERT (A Lite BERT)
+│   │   └── DeBERTa (Decoding-enhanced BERT)
+│   ├── Encoder-Decoder (Seq2Seq)
+│   │   ├── T5 (Text-to-Text Transfer Transformer)
+│   │   ├── BART (Bidirectional and Auto-Regressive)
+│   │   └── UL2 (Unifying Language Learning Paradigms)
+│   └── Decoder-only (Auto-Regressive) - Early GPT
+│       ├── GPT-1 (Improving Language Understanding)
+│       └── GPT-2 (Language Models are Unsupervised Multitask Learners)
+│
+├── 04. Large Scale Era (The Scaling Laws)
+│   ├── Scaling Laws (Kaplan et al., Chinchilla)
+│   ├── GPT-3 (Few-Shot Learners)
+│   ├── PaLM (Pathways Language Model)
+│   ├── Gopher / Chinchilla (Compute Optimal)
+│   └── BLOOM / OPT (Open Source Foundations)
+│
+├── 05. Instruction Tuning & Alignment (Chat Era)
+│   ├── Instruction Tuning
+│   │   ├── FLAN (Finetuned Language Models)
+│   │   └── InstructGPT
+│   ├── Human Alignment (RLHF & DPO)
+│   │   ├── RLHF (PPO - Proximal Policy Optimization)
+│   │   └── DPO (Direct Preference Optimization)
+│   └── Models
+│       ├── ChatGPT / GPT-4
+│       ├── Claude (Constitutional AI)
+│       └── Gemini
+│
+├── 06. Efficient & Open Source (The LLaMA Moment)
+│   ├── LLaMA Family
+│   │   ├── LLaMA 1, 2, 3
+│   │   └── Alpaca / Vicuna (Community Fine-tunes)
+│   ├── Mistral / Mixtral (MoE - Mixture of Experts)
+│   ├── Qwen / Yi / DeepSeek (Strong Open Models)
+│   └── Efficient Fine-tuning (PEFT)
+│       ├── LoRA (Low-Rank Adaptation)
+│       └── QLoRA (Quantized LoRA)
+│
+└── 07. Applications & Agents (Beyond Text Generation)
+    ├── RAG (Retrieval-Augmented Generation)
+    ├── Tool Use & Function Calling
+    └── Agents (ReAct, AutoGPT, Multi-Agent Systems)
