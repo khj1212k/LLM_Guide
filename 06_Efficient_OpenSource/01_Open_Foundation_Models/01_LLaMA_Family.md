@@ -6,34 +6,57 @@
 
 ### 정의 (Definition)
 
-**LLaMA (Large Language Model Meta AI)**는 Meta(구 Facebook)가 공개한 오픈형 언어 모델 시리즈입니다. "가장 크지 않아도(Not the largest), 가장 잘 학습된(Best-trained) 모델"을 지향하며 오픈소스 생태계 폭발의 기폭제가 되었습니다.
+**LLaMA (Large Language Model Meta AI)**는 Meta가 공개한 오픈형 언어 모델입니다. "가장 크지 않아도, 가장 잘 학습된(Best-trained) 모델"을 지향하며 오픈소스 모델의 표준이 되었습니다.
 
 ### 역사 (History)
 
-- **LLaMA 1 (2023.2)**: 7B~65B 크기. GPT-3(175B)보다 훨씬 작지만 더 많은 데이터(1T~1.4T 토큰)로 학습하여 성능을 능가함을 증명(Chinchilla Optimal). 단, 비상업적 라이선스.
-- **LLaMA 2 (2023.7)**: 상업적 이용 가능(오픈 라이선스). 2T 토큰 학습. RLHF 적용된 Chat 모델 공개.
-- **LLaMA 3 (2024.4)**: 8B, 70B 모델. 15T(15조) 토큰이라는 압도적인 데이터로 학습. 동급 최강 성능(SOTA).
-
-### 주요 특징 (Key Characteristics)
-
-- **공개된 가중치 (Open Weights)**: 모델의 파라미터를 연구자들에게 공개하여, Alpaca, Vicuna 등 수많은 파생 모델의 기반(Base Model)이 되었습니다.
-- **효율적인 구조**: RoPE(Rotary Positional Embeddings), SwiGLU, RMSNorm 등 최신 트랜스포머 기술을 모두 적용.
+- **LLaMA 1**: Chinchilla 법칙을 증명. 비상업적.
+- **LLaMA 2**: 상업적 이용 허용. RLHF Chat 모델 공개.
+- **LLaMA 3**: 15T 토큰 학습. 8B 모델이 GPT-3.5를 능가.
 
 ---
 
-## 2. 모델 스펙 비교
+## 2. 핵심 아키텍처 (Architecture Details)
 
-| 모델        | 파라미터          | 학습 데이터 토큰 | 컨텍스트 길이  | 특징                             |
-| :---------- | :---------------- | :--------------- | :------------- | :------------------------------- |
-| **LLaMA 1** | 7B, 13B, 33B, 65B | 1.0T ~ 1.4T      | 2k             | 오픈 LLM의 시작.                 |
-| **LLaMA 2** | 7B, 13B, 70B      | 2.0T             | 4k             | 상업적 이용 가능. RLHF 적용.     |
-| **LLaMA 3** | 8B, 70B, 400B+    | 15.0T            | 8k (확장 가능) | 압도적인 데이터 양. 매우 똑똑함. |
+LLaMA는 기존 트랜스포머에서 **안정성**과 **성능**을 높이기 위해 세 가지 주요 변화를 주었습니다.
+
+### A. Pre-normalization (RMSNorm)
+
+입력을 정규화할 때 평균을 빼지 않고 제곱평균제곱근(RMS)만으로 정규화합니다. 연산 속도가 빠르고 학습이 안정적입니다.
+$$ \bar{a}\_i = \frac{a_i}{\text{RMS}(a)} g_i, \quad \text{where } \text{RMS}(a) = \sqrt{\frac{1}{n} \sum a_i^2} $$
+(LayerNorm보다 연산량이 적음)
+
+### B. SwiGLU Activation
+
+ReLU 대신 Swish와 GLU를 결합한 함수를 FFN(Feed Forward Network)에 사용합니다.
+$$ \text{SwiGLU}(x, W, V, b, c) = \text{Swish}\_\beta(xW + b) \otimes (xV + c) $$
+(성능이 더 좋음이 실험적으로 증명됨)
+
+### C. RoPE (Rotary Positional Embeddings)
+
+절대 위치 임베딩 대신, Query와 Key 벡터를 회전시켜 상대적 위치 정보를 주입합니다. 긴 문맥 처리에 유리합니다.
 
 ---
 
-## 3. 파생 모델 (Derivatives)
+## 3. 모델 스펙 비교
 
-LLaMA가 공개되자마자 이를 튜닝한 수많은 모델이 쏟아져 나왔습니다.
+| 모델        | 파라미터 | 학습 데이터    | Context | 특징                                    |
+| :---------- | :------- | :------------- | :------ | :-------------------------------------- |
+| **LLaMA 1** | 7B-65B   | 1.4T Tokens    | 2k      | 오픈 소스 LLM의 시조새                  |
+| **LLaMA 2** | 7B-70B   | 2.0T Tokens    | 4k      | GQA(Grouped Query Attention) 도입 (70B) |
+| **LLaMA 3** | 8B, 70B  | **15T Tokens** | 8k      | 128k 토크나이저 (효율성 $\uparrow$)     |
 
-- **Alpaca (Stanford)**: LLaMA 7B + 52k GPT-4 생성 데이터 $\to$ 적은 비용으로 ChatGPT급 성능 모사.
-- **Vicuna**: ShareGPT의 대화 데이터로 튜닝.
+```mermaid
+graph TD
+    Input --> RMSNorm1
+    RMSNorm1 --> Attn[RoPE Self-Attention]
+    Attn --> Add1((+))
+    Input --> Add1
+
+    Add1 --> RMSNorm2
+    RMSNorm2 --> FFN[SwiGLU FFN]
+    FFN --> Add2((+))
+    Add1 --> Add2
+
+    Add2 --> Output
+```

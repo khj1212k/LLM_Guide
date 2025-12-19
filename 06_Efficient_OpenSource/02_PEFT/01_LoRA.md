@@ -6,58 +6,60 @@
 
 ### 정의 (Definition)
 
-**LoRA**는 거대 언어 모델(LLM)을 전체 미세 조정(Full Fine-tuning)하는 대신, 일부 파라미터만 학습시키는 **PEFT(Parameter Efficient Fine-Tuning, 효율적 파라미터 튜닝)** 기법의 대표주자입니다.
+**LoRA**는 LLM의 모든 파라미터를 수정하는 대신, **저랭크(Low-Rank) 행렬** 두 개만 학습시켜서 원본 모델에 더해주는 PEFT(Parameter Efficient Fine-Tuning) 기법입니다.
 
-### 역사 (History)
+### 핵심 가설 (Intrinsic Dimension Hypothesis)
 
-- **논문**: "LoRA: Low-Rank Adaptation of Large Language Models" (Hu et al., Microsoft, 2021).
-- **문제점**: GPT-3 같은 거대 모델을 파인 튜닝하려면 전체 가중치(175B개)를 업데이트해야 하는데, 이는 엄청난 GPU 메모리와 저장 공간을 요구했습니다.
-- **해결책**: 가중치 변화량($\Delta W$)을 두 개의 작은 저랭크(Low-Rank) 행렬의 곱($A \times B$)으로 근사하자!
-
-### 주요 특징 (Key Characteristics)
-
-- **효율성**: 학습 파라미터 수를 10,000분의 1 수준으로 줄입니다. (VRAM 절약).
-- **성능**: Full Fine-tuning과 거의 대등한 성능을 보입니다.
-- **모듈화**: 베이스 모델은 그대로 두고, 어댑터(Adapter) 파일(수십 MB)만 갈아 끼우면 다른 작업을 수행할 수 있습니다.
+"거대 모델이 학습하는 변화량은 사실 매우 낮은 차원(Low Intrinsic Dimension)에 존재한다."
+즉, 1750억 개의 파라미터를 다 바꿀 필요 없이, 핵심적인 변화 방향 몇 개만 찾아내면 된다는 가설입니다.
 
 ---
 
-## 2. 작동 원리 (Operating Principle)
+## 2. 수식적 원리 (Mathematical Formulation)
 
-학습된 가중치 행렬 $W$를 고정(Freeze)하고, 변화량 $\Delta W$를 다음과 같이 분해합니다.
+### Low-Rank Decomposition
 
-$$ W' = W + \Delta W = W + BA $$
+사전 학습된 가중치 $W_0 \in \mathbb{R}^{d \times k}$는 고정(Freeze)합니다.
+변화량 $\Delta W$를 두 행렬 $B \in \mathbb{R}^{d \times r}$와 $A \in \mathbb{R}^{r \times k}$의 곱으로 정의합니다. ($r \ll \min(d, k)$).
 
-- $W$: 원래 가중치 ($d \times k$). 고정됨.
-- $B$: $d \times r$. 학습 가능. (0으로 초기화)
-- $A$: $r \times k$. 학습 가능. (랜덤 초기화)
-- $r$: 랭크(Rank). 매우 작은 수 (예: 8, 16, 64).
+$$ h = W_0 x + \Delta W x = W_0 x + BAx $$
 
-입력 $x$가 들어오면:
-$$ h = Wx + BAx $$
-두 경로의 결과를 더해서 출력합니다.
+- **$A$ 초기화**: 정규분포(Gaussian).
+- **$B$ 초기화**: 0 (Zero).
+- **학습 시작 시**: $\Delta W = BA = 0$이므로, 초기에는 원본 모델과 출력이 동일합니다.
+
+### Scaling Factor ($\alpha$)
+
+$$ \Delta W x = \frac{\alpha}{r} BAx $$
+
+- 학습 안정성을 위해 $\alpha/r$ 상수로 스케일링합니다. 보통 $\alpha$는 $r$과 같거나 2배 정도로 설정합니다.
 
 ---
 
-## 3. 시각적 다이어그램
+## 3. 메모리 효율성
+
+| 구분              | Full Fine-Tuning               | LoRA (r=16)                                  |
+| :---------------- | :----------------------------- | :------------------------------------------- |
+| **학습 파라미터** | 100% (175B)                    | **< 0.1%** (몇 MB 수준)                      |
+| **VRAM**          | 매우 큼 (Optimizer state 포함) | **매우 작음** (Optimizer state가 작음)       |
+| **추론 속도**     | 동일                           | 동일 (학습 후 $W = W_0 + BA$로 합칠 수 있음) |
 
 ```mermaid
 graph TD
     Input[Input x]
 
-    subgraph "Pre-trained Weights (Frozen)"
-    W[Weight W]
+    subgraph "Forward Pass"
+    Frozen[Pre-trained W_0]
+    Adapter[Adapter BA]
+
+    Input --> Frozen --> Out1
+    Input --> Adapter --> Out2
     end
 
-    subgraph "LoRA Adapter (Trainable)"
-    A[Matrix A]
-    B[Matrix B]
-    end
+    Out1 --> Add((+))
+    Out2 --> Add
+    Add --> Output[h]
 
-    Input --> W --> Out1[Wx]
-    Input --> A --> B --> Out2[BAx]
-
-    Out1 --> Sum((+))
-    Out2 --> Sum
-    Sum --> Output[h]
+    style Frozen fill:#eee,stroke:#333
+    style Adapter fill:#f9f,stroke:#333
 ```
